@@ -375,7 +375,7 @@ function renderRanking(){
     const barVal=rankSort==='lotes'?q.lotes:rankSort==='ticket'?ticket:q.total;
     const pct=Math.round(barVal/maxV*100);
     const mainVal=rankSort==='lotes'?`${q.lotes} lotes`:rankSort==='ticket'?fmt(ticket):fmt(q.total);
-    return`<div class="rank-card">
+    return`<div class="rank-card" onclick="openQuadraDetail('${q.quadra}')" style="cursor:pointer">
       <div class="rank-pos">${i<3?medals[i]:`#${i+1}`}</div>
       <div class="rank-info">
         <div class="rank-name">Quadra ${q.quadra}</div>
@@ -385,9 +385,46 @@ function renderRanking(){
       <div class="rank-right">
         <div class="rank-val">${mainVal}</div>
         <div class="rank-count">${rankSort!=='valor'?fmt(q.total):q.lotes+' lotes'}</div>
+        <span class="chevron">›</span>
       </div>
     </div>`;
   }).join('');
+}
+
+function openQuadraDetail(quadra){
+  const lotes=data.filter(r=>r['Quadra']===quadra);
+  const total=lotes.reduce((s,r)=>s+parseVal(r['Valor da Venda (R$)']),0);
+  const ticket=lotes.length?total/lotes.length:0;
+  document.getElementById('screen-detail').innerHTML=
+    `<div class="detail-hero">
+      <div class="detail-title">Quadra ${quadra}</div>
+      <div class="detail-sub">${lotes.length} lote(s) vendido(s) · Total: ${fmt(total)}</div>
+    </div>
+    <div class="metrics-grid" style="padding:16px 16px 0">
+      <div class="metric-card"><div class="metric-label">Total arrecadado</div><div class="metric-value green sm">${fmt(total)}</div></div>
+      <div class="metric-card"><div class="metric-label">Ticket médio</div><div class="metric-value blue sm">${fmt(ticket)}</div></div>
+    </div>
+    <div class="list-label">Lotes vendidos</div>
+    <div class="card" style="margin:0 16px 20px">
+      ${lotes.map(r=>`
+        <div class="card-row" onclick="openDetail(${data.indexOf(r)})">
+          <div class="row-icon" style="background:var(--green-light)">🏠</div>
+          <div class="row-body">
+            <div class="row-title">${r['Comprador']||'Sem nome'}</div>
+            <div class="row-sub">Lote ${r['Nº do Lote']||'—'} · ${r['Loteamento']||'—'} · ${r['Data da Venda']||'—'}</div>
+          </div>
+          <div class="row-right">
+            <div style="font-size:13px;font-weight:600;color:var(--blue)">${fmt(parseVal(r['Valor da Venda (R$)']))}</div>
+            <span class="chevron">›</span>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.add('active');
+  document.getElementById('header-title').textContent='Quadra '+quadra;
+  document.getElementById('header-back').style.display='flex';
+  document.getElementById('bottom-nav').style.opacity='0.4';
+  document.getElementById('bottom-nav').style.pointerEvents='none';
 }
 
 function openDetail(idx){
