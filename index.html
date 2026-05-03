@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>LoteGest · Josemar</title>
+<style>html{height:-webkit-fill-available}</style>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --green:#1D9E75;--green-dark:#085041;--green-light:#E1F5EE;--green-mid:#0F6E56;
+  --blue:#185FA5;--blue-light:#E6F1FB;--blue-dark:#0C447C;
+  --red:#E24B4A;--red-light:#FCEBEB;--red-dark:#A32D2D;
+  --amber:#EF9F27;--amber-light:#FAEEDA;--amber-dark:#854F0B;
+  --bg:#F7F7F5;--surface:#FFFFFF;--border:#E8E8E4;
+  --text:#1A1A18;--muted:#888780;--hint:#B4B2A9;
+  --radius:12px;--radius-sm:8px;--radius-lg:18px;
+  --nav-h:68px;--header-h:56px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);font-size:15px}
+.app{display:flex;flex-direction:column;height:100%;height:100dvh;min-height:-webkit-fill-available;position:relative;background:var(--bg)}
+
+/* HEADER */
+.header{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0;z-index:10}
+.header-title{font-size:17px;font-weight:600;flex:1}
+.header-back{width:36px;height:36px;border:none;background:var(--bg);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;color:var(--text);display:none}
+.refresh-btn{padding:7px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:4px}
+.refresh-btn:active{background:var(--bg)}
+.spin{display:inline-block}
+.spinning{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SCREENS */
+.screen{display:none;flex:1;overflow-y:auto;padding-bottom:calc(var(--nav-h)+8px)}
+.screen.active{display:block}
+
+/* BOTTOM NAV */
+.bottom-nav{height:var(--nav-h);background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:flex-start;padding-top:10px;flex-shrink:0;z-index:10;transition:opacity .2s}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:2px 0;border:none;background:none;font-family:'DM Sans',sans-serif}
+.nav-icon{font-size:22px;line-height:1}
+.nav-label{font-size:10px;font-weight:500;color:var(--muted)}
+.nav-item.active .nav-label{color:var(--green)}
+
+/* STATES */
+.loading-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px;gap:12px;color:var(--muted)}
+.loading-spinner{width:28px;height:28px;border:2.5px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+.loading-text{font-size:14px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--muted);text-align:center;gap:10px}
+.empty-icon{font-size:40px;opacity:.4}
+.empty-text{font-size:14px}
+
+/* METRICS */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
+.metric-card{background:var(--surface);border-radius:var(--radius);padding:16px;border:1px solid var(--border)}
+.metric-label{font-size:11px;color:var(--muted);font-weight:500;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.metric-value{font-size:24px;font-weight:600;line-height:1}
+.metric-value.green{color:var(--green-mid)}
+.metric-value.red{color:var(--red-dark)}
+.metric-value.blue{color:var(--blue)}
+.metric-value.sm{font-size:16px}
+.metric-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* REVENUE CARD */
+.revenue-card{background:var(--green);border-radius:var(--radius);margin:16px 16px 0;padding:20px;color:#fff}
+.revenue-label{font-size:12px;opacity:.8;margin-bottom:4px}
+.revenue-value{font-size:30px;font-weight:700;font-family:'DM Mono',monospace;letter-spacing:-1px}
+.revenue-sub{font-size:12px;opacity:.7;margin-top:6px}
+
+/* PROGRESS */
+.progress-section{margin:0 16px 12px;background:var(--surface);border-radius:var(--radius);padding:16px;border:1px solid var(--border)}
+.progress-title{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em}
+.progress-bar{height:10px;border-radius:5px;overflow:hidden;background:var(--bg);display:flex;margin-bottom:10px}
+.progress-seg{height:100%;transition:width .4s ease}
+.progress-legend{display:flex;gap:14px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* LIST */
+.list-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;padding:12px 16px 8px}
+.card{background:var(--surface);border-radius:var(--radius);margin:0 16px 10px;overflow:hidden;border:1px solid var(--border)}
+.card-row{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);gap:12px;cursor:pointer;transition:background .1s}
+.card-row:last-child{border-bottom:none}
+.card-row:active{background:var(--bg)}
+.row-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.row-body{flex:1;min-width:0}
+.row-title{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.row-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;display:inline-block}
+.badge-sold{background:var(--red-light);color:var(--red-dark)}
+.badge-available{background:var(--green-light);color:var(--green-dark)}
+.chevron{color:var(--hint);font-size:14px}
+
+/* SEARCH */
+.search-bar{padding:12px 16px 4px}
+.search-input{width:100%;padding:11px 14px 11px 38px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23B4B2A9' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center;-webkit-appearance:none}
+.search-input:focus{border-color:var(--green)}
+
+/* CHIPS */
+.filter-chips{display:flex;gap:8px;padding:8px 16px;overflow-x:auto;scrollbar-width:none}
+.filter-chips::-webkit-scrollbar{display:none}
+.chip{padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--muted);font-family:'DM Sans',sans-serif;transition:all .15s}
+.chip.active{background:var(--green);border-color:var(--green);color:#fff}
+
+/* DETAIL */
+.detail-hero{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 16px}
+.detail-title{font-size:22px;font-weight:600;margin-bottom:4px}
+.detail-sub{font-size:14px;color:var(--muted)}
+.info-group{background:var(--surface);border-radius:var(--radius);margin:16px 16px 0;border:1px solid var(--border);overflow:hidden}
+.info-row{display:flex;justify-content:space-between;align-items:flex-start;padding:13px 16px;border-bottom:1px solid var(--border);gap:12px}
+.info-row:last-child{border-bottom:none}
+.info-key{font-size:13px;color:var(--muted);flex-shrink:0}
+.info-val{font-size:14px;font-weight:500;text-align:right}
+
+/* RANKING */
+.rank-sort{display:flex;gap:8px;padding:12px 16px 4px}
+.rank-sort .chip{flex:1;text-align:center}
+.rank-card{background:var(--surface);border-radius:var(--radius);margin:0 16px 8px;border:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:14px}
+.rank-pos{font-family:'DM Mono',monospace;font-size:22px;width:36px;text-align:center;flex-shrink:0}
+.rank-info{flex:1;min-width:0}
+.rank-name{font-size:15px;font-weight:600}
+.rank-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.rank-bar-track{width:100%;height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:8px}
+.rank-bar-fill{height:100%;border-radius:3px;background:var(--green);transition:width .5s ease}
+.rank-right{text-align:right;flex-shrink:0}
+.rank-val{font-size:15px;font-weight:600;font-family:'DM Mono',monospace;color:var(--blue)}
+.rank-count{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* TOAST */
+.toast{position:fixed;bottom:calc(var(--nav-h)+16px);left:50%;transform:translateX(-50%);background:#1A1A18;color:#fff;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:500;z-index:999;white-space:nowrap;animation:pop .25s ease;pointer-events:none}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) scale(.9) translateY(6px)}to{opacity:1;transform:translateX(-50%) scale(1) translateY(0)}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header" id="main-header">
+  <button class="header-back" id="header-back" onclick="goBack()">‹</button>
+  <div class="header-title" id="header-title">🏡 Josemar Xavier</div>
+  <button class="refresh-btn" onclick="loadData()">
+    <span class="spin" id="spin-icon">↻</span> Atualizar
+  </button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen active" id="screen-dash">
+  <div class="loading-state" id="dash-loading"><div class="loading-spinner"></div><div class="loading-text">Carregando dados...</div></div>
+  <div id="dash-body" style="display:none">
+    <div class="revenue-card">
+      <div class="revenue-label">Total arrecadado</div>
+      <div class="revenue-value" id="d-total">—</div>
+      <div class="revenue-sub" id="d-sub">carregando...</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-label">Lotes vendidos</div><div class="metric-value red" id="d-vendidos">—</div><div class="metric-sub">contratos</div></div>
+      <div class="metric-card"><div class="metric-label">Ticket médio</div><div class="metric-value blue sm" id="d-ticket">—</div><div class="metric-sub">por lote</div></div>
+      <div class="metric-card"><div class="metric-label">Loteamentos</div><div class="metric-value" id="d-lots">—</div><div class="metric-sub" id="d-lots-sub">—</div></div>
+      <div class="metric-card"><div class="metric-label">Quadras</div><div class="metric-value green" id="d-quadras">—</div><div class="metric-sub">com vendas</div></div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-title">Vendas por loteamento</div>
+      <div id="d-lot-bars"></div>
+    </div>
+    <div class="list-label">Últimas vendas</div>
+    <div class="card" id="d-recent"></div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- VENDAS -->
+<div class="screen" id="screen-vendas">
+  <div class="search-bar"><input class="search-input" type="text" id="search" placeholder="Buscar comprador, lote, quadra..." oninput="renderVendas()"></div>
+  <div class="filter-chips" id="filter-chips"></div>
+  <div id="vendas-list"><div class="loading-state"><div class="loading-spinner"></div><div class="loading-text">Carregando...</div></div></div>
+</div>
+
+<!-- POR QUADRA -->
+<div class="screen" id="screen-quadras">
+  <div id="quadras-list"><div class="loading-state"><div class="loading-spinner"></div><div class="loading-text">Carregando...</div></div></div>
+</div>
+
+<!-- RANKING -->
+<div class="screen" id="screen-ranking">
+  <div class="rank-sort">
+    <div class="chip active" onclick="setRankSort('valor',this)">Maior valor</div>
+    <div class="chip" onclick="setRankSort('lotes',this)">Mais lotes</div>
+    <div class="chip" onclick="setRankSort('ticket',this)">Ticket médio</div>
+  </div>
+  <div id="ranking-list"><div class="loading-state"><div class="loading-spinner"></div></div></div>
+</div>
+
+<!-- DETAIL -->
+<div class="screen" id="screen-detail"></div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav" id="bottom-nav">
+  <button class="nav-item active" id="nav-dash" onclick="goTab('dash')">
+    <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+  </button>
+  <button class="nav-item" id="nav-vendas" onclick="goTab('vendas')">
+    <span class="nav-icon">📋</span><span class="nav-label">Vendas</span>
+  </button>
+  <button class="nav-item" id="nav-quadras" onclick="goTab('quadras')">
+    <span class="nav-icon">🗂️</span><span class="nav-label">Por Quadra</span>
+  </button>
+  <button class="nav-item" id="nav-ranking" onclick="goTab('ranking')">
+    <span class="nav-icon">🏆</span><span class="nav-label">Ranking</span>
+  </button>
+</div>
+
+</div>
+<script>
+const SHEET_ID='2PACX-1vSTkDqNMpT-Kg7tHp2-Kcl3wColVojqEZ8pwDr24AEZBmIZnrV6M-Copv_rhwx8hQ';
+const CSV_DIRECT='https://docs.google.com/spreadsheets/d/e/'+SHEET_ID+'/pub?output=csv';
+const CSV_PROXY='https://corsproxy.io/?'+encodeURIComponent(CSV_DIRECT);
+let data=[],activeFilter='Todos',rankSort='valor',currentTab='dash';
+
+function fmt(v){if(!v&&v!==0)return'—';return'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtShort(v){if(!v&&v!==0)return'—';if(v>=1000000)return'R$ '+(v/1000000).toFixed(1).replace('.',',')+'M';if(v>=1000)return'R$ '+(v/1000).toFixed(1).replace('.',',')+'k';return'R$ '+Math.round(v).toLocaleString('pt-BR');}
+function parseVal(v){if(!v)return 0;return parseFloat(String(v).replace(/[^0-9,]/g,'').replace(',','.'))||0;}
+function parseCSV(txt){
+  const lines=txt.split('\n');
+  const headers=lines[0].split(',').map(h=>h.replace(/"/g,'').trim());
+  return lines.slice(1).filter(l=>l.trim()).map(line=>{
+    const vals=[];let cur='',inQ=false;
+    for(let c of line){if(c==='"')inQ=!inQ;else if(c===','&&!inQ){vals.push(cur.trim());cur='';}else cur+=c;}
+    vals.push(cur.trim());
+    const obj={};headers.forEach((h,i)=>obj[h]=(vals[i]||'').replace(/"/g,'').trim());return obj;
+  });
+}
+
+async function loadData(){
+  const icon=document.getElementById('spin-icon');
+  icon.classList.add('spinning');
+  document.getElementById('dash-loading').style.display='flex';
+  document.getElementById('dash-body').style.display='none';
+  let txt=null;
+  // Tenta direto primeiro, depois proxy como fallback
+  for(const url of [CSV_DIRECT+'&t='+Date.now(), CSV_PROXY+'&t='+Date.now()]){
+    try{
+      const res=await fetch(url,{cache:'no-store'});
+      if(res.ok){txt=await res.text();break;}
+    }catch(e){}
+  }
+  if(txt){
+    data=parseCSV(txt).filter(r=>r['Comprador']||r['Nº do Lote']);
+    renderAll();
+    showToast('Dados atualizados ✓');
+  }else{
+    document.getElementById('dash-loading').innerHTML='<div class="empty-icon">⚠️</div><div class="empty-text">Erro ao carregar dados.<br>Verifique sua conexão.</div>';
+  }
+  icon.classList.remove('spinning');
+}
+
+function renderAll(){renderDashboard();renderFilterChips();renderVendas();renderQuadras();renderRanking();}
+
+function renderDashboard(){
+  const total=data.reduce((s,r)=>s+parseVal(r['Valor da Venda (R$)']),0);
+  const ticket=data.length?total/data.length:0;
+  const lots=[...new Set(data.map(r=>r['Loteamento']).filter(Boolean))];
+  const quadras=[...new Set(data.map(r=>r['Quadra']).filter(Boolean))];
+  document.getElementById('d-total').textContent=fmtShort(total);
+  document.getElementById('d-sub').textContent=data.length+' vendas registradas';
+  document.getElementById('d-vendidos').textContent=data.length;
+  document.getElementById('d-ticket').textContent=fmtShort(ticket);
+  document.getElementById('d-lots').textContent=lots.length||'—';
+  document.getElementById('d-lots-sub').textContent=lots.join(' · ')||'—';
+  document.getElementById('d-quadras').textContent=quadras.length;
+
+  const byLot={};
+  data.forEach(r=>{const l=r['Loteamento']||'Outros';byLot[l]=(byLot[l]||0)+1;});
+  const colors=['#1D9E75','#185FA5','#EF9F27','#E24B4A'];
+  const lotE=Object.entries(byLot).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('d-lot-bars').innerHTML=
+    `<div class="progress-bar">${lotE.map(([n,c],i)=>`<div class="progress-seg" style="width:${Math.round(c/data.length*100)}%;background:${colors[i%colors.length]}"></div>`).join('')}</div>
+     <div class="progress-legend">${lotE.map(([n,c],i)=>`<div class="legend-item"><div class="dot" style="background:${colors[i%colors.length]}"></div>${n}: ${c} lotes</div>`).join('')}</div>`;
+
+  document.getElementById('d-recent').innerHTML=data.slice(0,4).map((r,i)=>
+    `<div class="card-row" onclick="openDetail(${i})">
+      <div class="row-icon" style="background:var(--green-light)">🏠</div>
+      <div class="row-body">
+        <div class="row-title">${r['Comprador']||'Sem nome'}</div>
+        <div class="row-sub">Lote ${r['Nº do Lote']||'—'} · Q.${r['Quadra']||'—'} · ${r['Loteamento']||'—'}</div>
+      </div>
+      <div class="row-right">
+        <div style="font-size:13px;font-weight:600;color:var(--blue)">${fmt(parseVal(r['Valor da Venda (R$)']))}</div>
+        <span class="chevron">›</span>
+      </div>
+    </div>`
+  ).join('');
+
+  document.getElementById('dash-loading').style.display='none';
+  document.getElementById('dash-body').style.display='block';
+}
+
+function renderFilterChips(){
+  const lots=['Todos',...new Set(data.map(r=>r['Loteamento']).filter(Boolean))];
+  document.getElementById('filter-chips').innerHTML=lots.map(l=>
+    `<div class="chip${l===activeFilter?' active':''}" onclick="setFilter('${l}',this)">${l}</div>`
+  ).join('');
+}
+
+function setFilter(f,el){
+  activeFilter=f;
+  document.querySelectorAll('#filter-chips .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderVendas();
+}
+
+function renderVendas(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  let d=data;
+  if(activeFilter!=='Todos')d=d.filter(r=>r['Loteamento']===activeFilter);
+  if(q)d=d.filter(r=>['Comprador','Nº do Lote','Quadra','CPF do Comprador','Loteamento'].some(k=>(r[k]||'').toLowerCase().includes(q)));
+  if(!d.length){document.getElementById('vendas-list').innerHTML='<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">Nenhum resultado encontrado</div></div>';return;}
+  const idxMap=d.map(r=>data.indexOf(r));
+  document.getElementById('vendas-list').innerHTML=
+    `<div class="card" style="margin:8px 16px 0">${d.map((r,i)=>
+      `<div class="card-row" onclick="openDetail(${idxMap[i]})">
+        <div class="row-icon" style="background:var(--green-light)">🏠</div>
+        <div class="row-body">
+          <div class="row-title">${r['Comprador']||'Sem nome'}</div>
+          <div class="row-sub">Lote ${r['Nº do Lote']||'—'} · Q.${r['Quadra']||'—'} · ${r['Loteamento']||'—'}</div>
+        </div>
+        <div class="row-right">
+          <div style="font-size:13px;font-weight:600;color:var(--blue)">${fmt(parseVal(r['Valor da Venda (R$)']))}</div>
+          <span class="chevron">›</span>
+        </div>
+      </div>`
+    ).join('')}</div>`;
+}
+
+function renderQuadras(){
+  const byQ={};
+  data.forEach(r=>{const q=r['Quadra']||'Sem quadra';if(!byQ[q])byQ[q]=[];byQ[q].push(r);});
+  document.getElementById('quadras-list').innerHTML=Object.entries(byQ).sort((a,b)=>+a[0]-+b[0]).map(([q,lotes])=>
+    `<div class="list-label">Quadra ${q} — ${lotes.length} lote(s)</div>
+     <div class="card" style="margin:0 16px 4px">${lotes.map(r=>
+      `<div class="card-row" onclick="openDetail(${data.indexOf(r)})">
+        <div class="row-icon" style="background:var(--blue-light)">📍</div>
+        <div class="row-body">
+          <div class="row-title">Lote ${r['Nº do Lote']||'—'}</div>
+          <div class="row-sub">${r['Comprador']||'—'}</div>
+        </div>
+        <div class="row-right">
+          <div style="font-size:13px;font-weight:600;color:var(--blue)">${fmt(parseVal(r['Valor da Venda (R$)']))}</div>
+          <span class="badge badge-sold">Vendido</span>
+        </div>
+      </div>`
+    ).join('')}</div>`
+  ).join('');
+}
+
+function setRankSort(s,el){
+  rankSort=s;
+  document.querySelectorAll('.rank-sort .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderRanking();
+}
+
+function renderRanking(){
+  const byQ={};
+  data.forEach(r=>{const q=r['Quadra']||'Sem quadra';if(!byQ[q])byQ[q]={lotes:0,total:0,quadra:q};byQ[q].lotes++;byQ[q].total+=parseVal(r['Valor da Venda (R$)']);});
+  let sorted=Object.values(byQ);
+  if(rankSort==='valor')sorted.sort((a,b)=>b.total-a.total);
+  else if(rankSort==='lotes')sorted.sort((a,b)=>b.lotes-a.lotes);
+  else sorted.sort((a,b)=>(b.total/b.lotes)-(a.total/a.lotes));
+  const maxV=Math.max(...sorted.map(q=>rankSort==='lotes'?q.lotes:rankSort==='ticket'?q.total/q.lotes:q.total));
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('ranking-list').innerHTML=sorted.map((q,i)=>{
+    const ticket=q.total/q.lotes;
+    const barVal=rankSort==='lotes'?q.lotes:rankSort==='ticket'?ticket:q.total;
+    const pct=Math.round(barVal/maxV*100);
+    const mainVal=rankSort==='lotes'?`${q.lotes} lotes`:rankSort==='ticket'?fmt(ticket):fmt(q.total);
+    return`<div class="rank-card" onclick="openQuadraDetail('${q.quadra}')" style="cursor:pointer">
+      <div class="rank-pos">${i<3?medals[i]:`#${i+1}`}</div>
+      <div class="rank-info">
+        <div class="rank-name">Quadra ${q.quadra}</div>
+        <div class="rank-sub">${q.lotes} lote(s) · ticket médio: ${fmt(ticket)}</div>
+        <div class="rank-bar-track"><div class="rank-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="rank-right">
+        <div class="rank-val">${mainVal}</div>
+        <div class="rank-count">${rankSort!=='valor'?fmt(q.total):q.lotes+' lotes'}</div>
+        <span class="chevron">›</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openQuadraDetail(quadra){
+  const lotes=data.filter(r=>r['Quadra']===quadra);
+  const total=lotes.reduce((s,r)=>s+parseVal(r['Valor da Venda (R$)']),0);
+  const ticket=lotes.length?total/lotes.length:0;
+  document.getElementById('screen-detail').innerHTML=
+    `<div class="detail-hero">
+      <div class="detail-title">Quadra ${quadra}</div>
+      <div class="detail-sub">${lotes.length} lote(s) vendido(s) · Total: ${fmt(total)}</div>
+    </div>
+    <div class="metrics-grid" style="padding:16px 16px 0">
+      <div class="metric-card"><div class="metric-label">Total arrecadado</div><div class="metric-value green sm">${fmt(total)}</div></div>
+      <div class="metric-card"><div class="metric-label">Ticket médio</div><div class="metric-value blue sm">${fmt(ticket)}</div></div>
+    </div>
+    <div class="list-label">Lotes vendidos</div>
+    <div class="card" style="margin:0 16px 20px">
+      ${lotes.map(r=>`
+        <div class="card-row" onclick="openDetail(${data.indexOf(r)})">
+          <div class="row-icon" style="background:var(--green-light)">🏠</div>
+          <div class="row-body">
+            <div class="row-title">${r['Comprador']||'Sem nome'}</div>
+            <div class="row-sub">Lote ${r['Nº do Lote']||'—'} · ${r['Loteamento']||'—'} · ${r['Data da Venda']||'—'}</div>
+          </div>
+          <div class="row-right">
+            <div style="font-size:13px;font-weight:600;color:var(--blue)">${fmt(parseVal(r['Valor da Venda (R$)']))}</div>
+            <span class="chevron">›</span>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.add('active');
+  document.getElementById('header-title').textContent='Quadra '+quadra;
+  document.getElementById('header-back').style.display='flex';
+  document.getElementById('bottom-nav').style.opacity='0.4';
+  document.getElementById('bottom-nav').style.pointerEvents='none';
+}
+
+function openDetail(idx){
+  const r=data[idx];if(!r)return;
+  const fields=[
+    ['Vendedor',r['Vendedor']],['Comprador',r['Comprador']],['CPF',r['CPF do Comprador']],
+    ['Endereço',r['Endereço do Comprador']],['Valor da venda',fmt(parseVal(r['Valor da Venda (R$)'])),'money'],
+    ['Nº do lote',r['Nº do Lote']],['Quadra',r['Quadra']],['Loteamento',r['Loteamento']],
+    ['Tamanho',r['Tamanho do Lote']],['Data',r['Data da Venda']],
+  ];
+  document.getElementById('screen-detail').innerHTML=
+    `<div class="detail-hero">
+      <div class="detail-title">${r['Comprador']||'Sem nome'}</div>
+      <div class="detail-sub">Lote ${r['Nº do Lote']||'—'} · Quadra ${r['Quadra']||'—'} · ${r['Loteamento']||'—'}</div>
+    </div>
+    <div class="info-group" style="margin-bottom:20px">
+      ${fields.map(([k,v,cls])=>`
+        <div class="info-row">
+          <span class="info-key">${k}</span>
+          <span class="info-val" style="${cls==='money'?'color:var(--green-mid);font-size:16px;font-weight:600':''}">${v||'—'}</span>
+        </div>`).join('')}
+    </div>`;
+  // Mostrar tela de detalhe com botão voltar
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.add('active');
+  document.getElementById('header-title').textContent=r['Comprador']||'Detalhe';
+  document.getElementById('header-back').style.display='flex';
+  document.getElementById('bottom-nav').style.opacity='0.4';
+  document.getElementById('bottom-nav').style.pointerEvents='none';
+}
+
+function goBack(){goTab(currentTab);}
+
+function goTab(tab){
+  currentTab=tab;
+  const titles={dash:'🏡 Josemar Xavier',vendas:'Vendas',quadras:'Por Quadra',ranking:'Ranking'};
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  document.getElementById('header-title').textContent=titles[tab];
+  document.getElementById('header-back').style.display='none';
+  document.getElementById('bottom-nav').style.opacity='1';
+  document.getElementById('bottom-nav').style.pointerEvents='auto';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('nav-'+tab).classList.add('active');
+}
+
+let toastT;
+function showToast(msg){
+  let t=document.querySelector('.toast');if(t)t.remove();clearTimeout(toastT);
+  t=document.createElement('div');t.className='toast';t.textContent=msg;
+  document.body.appendChild(t);toastT=setTimeout(()=>t&&t.remove(),2200);
+}
+
+loadData();
+</script>
+</body>
+</html>
